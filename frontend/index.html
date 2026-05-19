@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BetBetBet Console</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+
+      :root {
+        --bg: #f2f4f8;
+        --ink: #102a43;
+        --muted: #627d98;
+        --card: rgba(255, 255, 255, 0.82);
+        --line: rgba(16, 42, 67, 0.14);
+        --accent: #0f766e;
+        --accent-2: #ea580c;
+        --ok: #16a34a;
+        --bad: #b91c1c;
+        --radius: 20px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Space Grotesk", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(90rem 42rem at -10% -20%, #c8ffe9 0%, transparent 45%),
+          radial-gradient(70rem 35rem at 115% 0%, #ffdcca 0%, transparent 48%),
+          var(--bg);
+      }
+
+      .noise {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.16;
+        background-image: radial-gradient(rgba(0, 0, 0, 0.05) 0.4px, transparent 0.4px);
+        background-size: 5px 5px;
+      }
+
+      .container {
+        width: min(1180px, 100% - 32px);
+        margin: 20px auto 32px;
+      }
+
+      .hero {
+        border: 1px solid var(--line);
+        border-radius: 26px;
+        padding: 22px;
+        background: linear-gradient(150deg, rgba(15, 118, 110, 0.12), rgba(234, 88, 12, 0.08));
+        box-shadow: 0 18px 52px rgba(15, 23, 42, 0.12);
+        animation: reveal 0.7s ease;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+      }
+
+      .sub {
+        margin-top: 8px;
+        color: var(--muted);
+        max-width: 68ch;
+      }
+
+      .grid {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .card {
+        grid-column: span 6;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        backdrop-filter: blur(6px);
+        background: var(--card);
+        box-shadow: 0 10px 34px rgba(15, 23, 42, 0.08);
+        padding: 16px;
+        animation: reveal 0.6s ease;
+      }
+
+      .card:nth-child(2) { animation-delay: 0.06s; }
+      .card:nth-child(3) { animation-delay: 0.12s; }
+      .card:nth-child(4) { animation-delay: 0.18s; }
+
+      .card h2 {
+        margin: 0 0 6px;
+        font-size: 1.15rem;
+        letter-spacing: -0.02em;
+      }
+
+      .label {
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+
+      .field {
+        margin-top: 12px;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      input,
+      select,
+      button {
+        width: 100%;
+        border-radius: 13px;
+        font: inherit;
+      }
+
+      input,
+      select {
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.92);
+        padding: 11px 12px;
+        outline: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      input:focus,
+      select:focus {
+        border-color: rgba(15, 118, 110, 0.6);
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+      }
+
+      .actions {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      button {
+        border: none;
+        padding: 11px 12px;
+        cursor: pointer;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        color: white;
+        background: linear-gradient(135deg, var(--accent), #0e9f6e);
+        box-shadow: 0 10px 20px rgba(15, 118, 110, 0.26);
+        transition: transform 0.14s ease, filter 0.16s ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        filter: saturate(1.1);
+      }
+
+      button.secondary {
+        background: linear-gradient(135deg, #334e68, #486581);
+        box-shadow: 0 10px 20px rgba(16, 42, 67, 0.24);
+      }
+
+      button.alert {
+        background: linear-gradient(135deg, #c2410c, var(--accent-2));
+        box-shadow: 0 10px 20px rgba(194, 65, 12, 0.24);
+      }
+
+      .status {
+        margin-top: 10px;
+        font-size: 0.84rem;
+        color: var(--muted);
+      }
+
+      .status strong {
+        color: var(--ink);
+      }
+
+      pre {
+        margin-top: 10px;
+        min-height: 140px;
+        max-height: 250px;
+        overflow: auto;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: rgba(12, 22, 37, 0.92);
+        color: #d9e2ec;
+        padding: 12px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.78rem;
+        line-height: 1.45;
+      }
+
+      .token-chip {
+        margin-top: 10px;
+        display: inline-block;
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-size: 0.75rem;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.7);
+      }
+
+      .market-chip {
+        margin-top: 10px;
+        border-radius: 12px;
+        padding: 8px 10px;
+        font-size: 0.8rem;
+        border: 1px dashed rgba(16, 42, 67, 0.24);
+        background: rgba(255, 255, 255, 0.76);
+      }
+
+      .events-list {
+        margin-top: 10px;
+        display: grid;
+        gap: 8px;
+      }
+
+      .event-row {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 8px;
+        background: rgba(255, 255, 255, 0.72);
+        display: grid;
+        gap: 6px;
+      }
+
+      .event-meta {
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+
+      .event-picks {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .pick-btn {
+        font-size: 0.82rem;
+        padding: 9px 8px;
+      }
+
+      .ok {
+        color: var(--ok);
+      }
+
+      .bad {
+        color: var(--bad);
+      }
+
+      @media (max-width: 980px) {
+        .card {
+          grid-column: span 12;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .row,
+        .actions {
+          grid-template-columns: 1fr;
+        }
+
+        .container {
+          width: calc(100% - 20px);
+        }
+      }
+
+      @keyframes reveal {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="noise"></div>
+    <main class="container">
+      <section class="hero">
+        <h1>BetBetBet Control Console</h1>
+        <p class="sub">
+          Операционная консоль для сервисов `bet-maker` и `line-provider`.
+          Стандартный сценарий: авторизация пользователя, создание события, выбор исхода и постановка ставки.
+        </p>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <h2>Service Endpoints</h2>
+          <div class="field">
+            <div class="label">Bet-maker URL</div>
+            <input id="betMakerUrl" value="http://localhost:8000" />
+          </div>
+          <div class="field">
+            <div class="label">Line-provider URL</div>
+            <input id="lineProviderUrl" value="http://localhost:8001" />
+          </div>
+          <div class="status"><strong>Подсказка:</strong> оба URL должны быть доступны из браузера.</div>
+        </article>
+
+        <article class="card">
+          <h2>Auth</h2>
+          <div class="field">
+            <div class="label">Email</div>
+            <input id="email" placeholder="user@example.com" value="user@example.com" />
+          </div>
+          <div class="field">
+            <div class="label">Password</div>
+            <input id="password" type="password" placeholder="Passw0rd!" value="Passw0rd!" />
+          </div>
+          <div class="actions">
+            <button id="registerBtn">Register</button>
+            <button id="loginBtn" class="secondary">Login</button>
+            <button id="refreshBtn">Refresh</button>
+            <button id="meBtn" class="secondary">Me</button>
+          </div>
+          <div id="authState" class="token-chip">Token: not set</div>
+          <pre id="authOut"></pre>
+        </article>
+
+        <article class="card">
+          <h2>Line-provider Admin</h2>
+          <div class="market-chip">
+            Важно: `line-provider` хранит события в памяти. После перезапуска контейнера нужно создать события заново.
+          </div>
+          <div class="row">
+            <div class="field">
+              <div class="label">Event ID</div>
+              <input id="eventId" value="match-1" />
+            </div>
+            <div class="field">
+              <div class="label">Deadline ISO (UTC)</div>
+              <input id="deadline" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <div class="label">Team 1 name</div>
+              <input id="team1Name" value="Falcons" />
+            </div>
+            <div class="field">
+              <div class="label">Team 2 name</div>
+              <input id="team2Name" value="Sharks" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <div class="label">Odds Team 1</div>
+              <input id="oddsTeam1" value="1.85" />
+            </div>
+            <div class="field">
+              <div class="label">Odds Team 2</div>
+              <input id="oddsTeam2" value="2.15" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <div class="label">Status</div>
+              <select id="eventStatus">
+                <option value="pending">pending</option>
+                <option value="team1_win">team1_win</option>
+                <option value="team2_win">team2_win</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="label">Commission, bps</div>
+              <input id="commissionBps" value="500" />
+            </div>
+          </div>
+          <div class="actions">
+            <button id="createEventBtn">Create Event</button>
+            <button id="updateEventBtn" class="alert">Update Event</button>
+            <button id="listProviderBtn" class="secondary">List Events</button>
+            <button id="activeProviderBtn" class="secondary">List Active</button>
+          </div>
+          <div id="providerState" class="status">Ожидание действий</div>
+          <pre id="providerOut"></pre>
+        </article>
+
+        <article class="card">
+          <h2>Bet-maker</h2>
+          <div class="market-chip">
+            Доступные исходы: выбери победу конкретной команды (`team1_win` или `team2_win`).
+          </div>
+          <div class="field">
+            <div class="label">Active events picker</div>
+            <select id="eventPicker">
+              <option value="">Сначала нажми Get Active Events</option>
+            </select>
+          </div>
+          <div class="row">
+            <div class="field">
+              <div class="label">Event ID for bet</div>
+              <input id="betEventId" value="match-1" />
+            </div>
+            <div class="field">
+              <div class="label">Selection</div>
+              <select id="betSelection">
+                <option value="team1_win">team1_win</option>
+                <option value="team2_win">team2_win</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <div class="label">Stake</div>
+              <input id="stake" value="50.00" />
+            </div>
+            <div class="field">
+              <div class="label">Chosen team (label)</div>
+              <input id="chosenTeamLabel" value="Team 1" readonly />
+            </div>
+          </div>
+          <div id="eventsList" class="events-list"></div>
+          <div class="actions">
+            <button id="getEventsBtn" class="secondary">Get Active Events</button>
+            <button id="placeBetBtn">Place Bet</button>
+            <button id="getBetsBtn" class="secondary">Get My Bets</button>
+          </div>
+          <div id="betsState" class="status">Ожидание действий</div>
+          <pre id="betsOut"></pre>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      const el = {
+        betMakerUrl: document.getElementById("betMakerUrl"),
+        lineProviderUrl: document.getElementById("lineProviderUrl"),
+        email: document.getElementById("email"),
+        password: document.getElementById("password"),
+        eventId: document.getElementById("eventId"),
+        team1Name: document.getElementById("team1Name"),
+        team2Name: document.getElementById("team2Name"),
+        oddsTeam1: document.getElementById("oddsTeam1"),
+        oddsTeam2: document.getElementById("oddsTeam2"),
+        deadline: document.getElementById("deadline"),
+        eventStatus: document.getElementById("eventStatus"),
+        commissionBps: document.getElementById("commissionBps"),
+        eventPicker: document.getElementById("eventPicker"),
+        betEventId: document.getElementById("betEventId"),
+        betSelection: document.getElementById("betSelection"),
+        chosenTeamLabel: document.getElementById("chosenTeamLabel"),
+        stake: document.getElementById("stake"),
+        eventsList: document.getElementById("eventsList"),
+        authOut: document.getElementById("authOut"),
+        providerOut: document.getElementById("providerOut"),
+        betsOut: document.getElementById("betsOut"),
+        authState: document.getElementById("authState"),
+        providerState: document.getElementById("providerState"),
+        betsState: document.getElementById("betsState"),
+        registerBtn: document.getElementById("registerBtn"),
+        loginBtn: document.getElementById("loginBtn"),
+        refreshBtn: document.getElementById("refreshBtn"),
+        meBtn: document.getElementById("meBtn"),
+        createEventBtn: document.getElementById("createEventBtn"),
+        updateEventBtn: document.getElementById("updateEventBtn"),
+        listProviderBtn: document.getElementById("listProviderBtn"),
+        activeProviderBtn: document.getElementById("activeProviderBtn"),
+        getEventsBtn: document.getElementById("getEventsBtn"),
+        placeBetBtn: document.getElementById("placeBetBtn"),
+        getBetsBtn: document.getElementById("getBetsBtn")
+      };
+
+      let accessToken = "";
+      let refreshToken = "";
+      let activeEvents = [];
+
+      function defaultDeadlineISO() {
+        const date = new Date(Date.now() + 2 * 60 * 60 * 1000);
+        return date.toISOString().replace(/\.\d{3}Z$/, "Z");
+      }
+
+      function betMakerUrl() {
+        return el.betMakerUrl.value.trim().replace(/\/$/, "");
+      }
+
+      function providerUrl() {
+        return el.lineProviderUrl.value.trim().replace(/\/$/, "");
+      }
+
+      function pretty(target, data) {
+        target.textContent = JSON.stringify(data, null, 2);
+      }
+
+      function setState(node, message, ok = true) {
+        node.innerHTML = `<strong class="${ok ? "ok" : "bad"}">${ok ? "OK" : "ERR"}</strong> · ${message}`;
+      }
+
+      function setTokenState() {
+        el.authState.textContent = accessToken ? `Token: ${accessToken.slice(0, 20)}...` : "Token: not set";
+      }
+
+      function getSelectionLabel(event, selection) {
+        if (!event) return selection;
+        return selection === "team2_win" ? event.team2_name : event.team1_name;
+      }
+
+      function updateChosenTeamLabel() {
+        const selectedEventId = el.betEventId.value.trim();
+        const event = activeEvents.find((item) => item.event_id === selectedEventId);
+        el.chosenTeamLabel.value = getSelectionLabel(event, el.betSelection.value);
+      }
+
+      function selectEvent(eventId, selection) {
+        el.betEventId.value = eventId;
+        if (selection) {
+          el.betSelection.value = selection;
+        }
+        el.eventPicker.value = eventId;
+        updateChosenTeamLabel();
+      }
+
+      function renderEventPicker(events) {
+        const options = [`<option value="">Выбери событие</option>`];
+        for (const event of events) {
+          options.push(
+            `<option value="${event.event_id}">${event.event_id} · ${event.team1_name} vs ${event.team2_name}</option>`
+          );
+        }
+        el.eventPicker.innerHTML = options.join("");
+      }
+
+      function renderEventsList(events) {
+        if (!events.length) {
+          el.eventsList.innerHTML = `<div class="event-meta">Нет активных событий</div>`;
+          return;
+        }
+
+        el.eventsList.innerHTML = events
+          .map((event) => {
+            const deadline = new Date(event.deadline_at).toLocaleString();
+            return `
+            <div class="event-row">
+              <div><strong>${event.event_id}</strong> · ${event.team1_name} vs ${event.team2_name}</div>
+              <div class="event-meta">deadline: ${deadline}</div>
+              <div class="event-picks">
+                <button class="pick-btn" data-event-id="${event.event_id}" data-selection="team1_win">${event.team1_name} (${event.odds_team1})</button>
+                <button class="pick-btn alert" data-event-id="${event.event_id}" data-selection="team2_win">${event.team2_name} (${event.odds_team2})</button>
+              </div>
+            </div>`;
+          })
+          .join("");
+
+        const pickButtons = el.eventsList.querySelectorAll('button[data-event-id]');
+        for (const button of pickButtons) {
+          button.addEventListener('click', () => {
+            selectEvent(button.dataset.eventId, button.dataset.selection);
+            setState(el.betsState, `selected ${button.dataset.eventId} / ${button.dataset.selection}`);
+          });
+        }
+      }
+
+      async function api(url, options = {}) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+
+        try {
+          const response = await fetch(url, { ...options, signal: controller.signal });
+          const text = await response.text();
+          let body = text;
+
+          try {
+            body = JSON.parse(text);
+          } catch (_) {
+            // keep plain text as-is
+          }
+
+          if (!response.ok) {
+            throw { status: response.status, body, url };
+          }
+
+          return body;
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+
+      async function register() {
+        const payload = { email: el.email.value.trim(), password: el.password.value };
+        try {
+          const body = await api(`${betMakerUrl()}/auth/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          accessToken = body.access_token || "";
+          refreshToken = body.refresh_token || "";
+          setTokenState();
+          setState(el.authState, "register successful");
+          pretty(el.authOut, body);
+        } catch (error) {
+          setState(el.authState, "register failed", false);
+          pretty(el.authOut, error);
+        }
+      }
+
+      async function login() {
+        const payload = { email: el.email.value.trim(), password: el.password.value };
+        try {
+          const body = await api(`${betMakerUrl()}/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          accessToken = body.access_token || "";
+          refreshToken = body.refresh_token || "";
+          setTokenState();
+          setState(el.authState, "login successful");
+          pretty(el.authOut, body);
+        } catch (error) {
+          setState(el.authState, "login failed", false);
+          pretty(el.authOut, error);
+        }
+      }
+
+      async function refresh() {
+        try {
+          const body = await api(`${betMakerUrl()}/auth/refresh`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ refresh_token: refreshToken })
+          });
+          accessToken = body.access_token || "";
+          refreshToken = body.refresh_token || "";
+          setTokenState();
+          setState(el.authState, "refresh successful");
+          pretty(el.authOut, body);
+        } catch (error) {
+          setState(el.authState, "refresh failed", false);
+          pretty(el.authOut, error);
+        }
+      }
+
+      async function me() {
+        try {
+          const body = await api(`${betMakerUrl()}/auth/me`, {
+            headers: { Authorization: `Bearer ${accessToken}` }
+          });
+          setState(el.authState, "token valid");
+          pretty(el.authOut, body);
+        } catch (error) {
+          setState(el.authState, "token invalid", false);
+          pretty(el.authOut, error);
+        }
+      }
+
+      async function createEvent() {
+        const payload = {
+          event_id: el.eventId.value.trim(),
+          team1_name: el.team1Name.value.trim(),
+          team2_name: el.team2Name.value.trim(),
+          odds_team1: Number(el.oddsTeam1.value),
+          odds_team2: Number(el.oddsTeam2.value),
+          deadline_at: el.deadline.value.trim(),
+          provider_id: "default",
+          commission_mode: "from_profit",
+          commission_bps: Number(el.commissionBps.value)
+        };
+
+        try {
+          const body = await api(`${providerUrl()}/events`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          el.betEventId.value = payload.event_id;
+          el.betSelection.value = "team1_win";
+          el.chosenTeamLabel.value = payload.team1_name;
+          setState(el.providerState, `event ${payload.event_id} created`);
+          pretty(el.providerOut, { request: payload, response: body });
+          await getEvents();
+        } catch (error) {
+          setState(el.providerState, "create event failed", false);
+          pretty(el.providerOut, { request: payload, error });
+        }
+      }
+
+      async function updateEvent() {
+        const eventId = el.eventId.value.trim();
+        const payload = { status: el.eventStatus.value };
+
+        try {
+          const body = await api(`${providerUrl()}/events/${encodeURIComponent(eventId)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          setState(el.providerState, `event ${eventId} updated`);
+          pretty(el.providerOut, { request: payload, response: body });
+        } catch (error) {
+          if (error && error.status === 404) {
+            setState(el.providerState, "event not found in line-provider memory: create event first", false);
+          } else {
+            setState(el.providerState, "update event failed", false);
+          }
+          pretty(el.providerOut, { request: payload, error });
+        }
+      }
+
+      async function listProviderEvents() {
+        try {
+          const body = await api(`${providerUrl()}/events`);
+          setState(el.providerState, `events fetched: ${Array.isArray(body) ? body.length : "n/a"}`);
+          pretty(el.providerOut, body);
+        } catch (error) {
+          setState(el.providerState, "list events failed", false);
+          pretty(el.providerOut, error);
+        }
+      }
+
+      async function listProviderActiveEvents() {
+        try {
+          const body = await api(`${providerUrl()}/events/active`);
+          setState(el.providerState, `active events fetched: ${Array.isArray(body) ? body.length : "n/a"}`);
+          pretty(el.providerOut, body);
+        } catch (error) {
+          setState(el.providerState, "list active failed", false);
+          pretty(el.providerOut, error);
+        }
+      }
+
+      async function getEvents() {
+        try {
+          const body = await api(`${betMakerUrl()}/events`);
+          activeEvents = Array.isArray(body) ? body : [];
+          renderEventPicker(activeEvents);
+          renderEventsList(activeEvents);
+          if (activeEvents.length > 0) {
+            const eventId = el.betEventId.value.trim() || activeEvents[0].event_id;
+            const selected = activeEvents.find((item) => item.event_id === eventId);
+            if (selected) {
+              selectEvent(selected.event_id, el.betSelection.value);
+            } else {
+              selectEvent(activeEvents[0].event_id, "team1_win");
+            }
+          } else {
+            updateChosenTeamLabel();
+          }
+          setState(el.betsState, `bet-maker active events: ${Array.isArray(body) ? body.length : "n/a"}`);
+          pretty(el.betsOut, { active_events: body });
+        } catch (error) {
+          setState(el.betsState, "get events failed", false);
+          pretty(el.betsOut, error);
+        }
+      }
+
+      async function placeBet() {
+        const payload = {
+          event_id: el.betEventId.value.trim(),
+          stake: Number(el.stake.value),
+          selection: el.betSelection.value
+        };
+
+        try {
+          const body = await api(`${betMakerUrl()}/bets`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${accessToken}`,
+              "Idempotency-Key": crypto.randomUUID()
+            },
+            body: JSON.stringify(payload)
+          });
+
+          setState(el.betsState, `bet placed on ${payload.selection}`);
+          pretty(el.betsOut, {
+            request: payload,
+            chosen_team: el.chosenTeamLabel.value,
+            response: body
+          });
+        } catch (error) {
+          setState(el.betsState, "place bet failed", false);
+          pretty(el.betsOut, { request: payload, error });
+        }
+      }
+
+      async function getBets() {
+        try {
+          const body = await api(`${betMakerUrl()}/bets`, {
+            headers: { Authorization: `Bearer ${accessToken}` }
+          });
+          setState(el.betsState, `bets fetched: ${Array.isArray(body) ? body.length : "n/a"}`);
+          pretty(el.betsOut, body);
+        } catch (error) {
+          setState(el.betsState, "get bets failed", false);
+          pretty(el.betsOut, error);
+        }
+      }
+
+      function bindEvents() {
+        el.registerBtn.addEventListener("click", register);
+        el.loginBtn.addEventListener("click", login);
+        el.refreshBtn.addEventListener("click", refresh);
+        el.meBtn.addEventListener("click", me);
+
+        el.createEventBtn.addEventListener("click", createEvent);
+        el.updateEventBtn.addEventListener("click", updateEvent);
+        el.listProviderBtn.addEventListener("click", listProviderEvents);
+        el.activeProviderBtn.addEventListener("click", listProviderActiveEvents);
+
+        el.getEventsBtn.addEventListener("click", getEvents);
+        el.placeBetBtn.addEventListener("click", placeBet);
+        el.getBetsBtn.addEventListener("click", getBets);
+        el.eventPicker.addEventListener("change", () => {
+          if (el.eventPicker.value) {
+            selectEvent(el.eventPicker.value, el.betSelection.value);
+          }
+        });
+        el.betSelection.addEventListener("change", updateChosenTeamLabel);
+        el.betEventId.addEventListener("input", updateChosenTeamLabel);
+      }
+
+      el.deadline.value = defaultDeadlineISO();
+      setTokenState();
+      bindEvents();
+      updateChosenTeamLabel();
+    </script>
+  </body>
+</html>

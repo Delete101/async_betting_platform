@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: betmaker
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d betmaker']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - '6379:6379'
+
+  nats:
+    image: nats:2.11-alpine
+    command: ['-js', '-sd', '/data', '-m', '8222']
+    ports:
+      - '4222:4222'
+      - '8222:8222'
+    volumes:
+      - nats_data:/data
+
+  line-provider:
+    build:
+      context: .
+      dockerfile: line-provider/Dockerfile
+    environment:
+      NATS_URL: nats://nats:4222
+      NATS_STREAM: EVENTS
+      NATS_SUBJECT_EVENTS_UPDATED: events.updated
+      API_PORT: 8001
+      GRPC_PORT: 50051
+    depends_on:
+      - nats
+    ports:
+      - '8001:8001'
+      - '50051:50051'
+
+  bet-maker:
+    build:
+      context: .
+      dockerfile: bet-maker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/betmaker
+      REDIS_URL: redis://redis:6379/0
+      LINE_PROVIDER_GRPC_TARGET: line-provider:50051
+      NATS_URL: nats://nats:4222
+      NATS_STREAM: EVENTS
+      NATS_SUBJECT_EVENTS_UPDATED: events.updated
+      NATS_CONSUMER_NAME: bet_maker_events_projection
+      JWT_SECRET: local-dev-secret
+      ACCESS_TTL_MINUTES: 15
+      REFRESH_TTL_DAYS: 14
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      nats:
+        condition: service_started
+      line-provider:
+        condition: service_started
+    ports:
+      - '8000:8000'
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      - bet-maker
+      - line-provider
+    ports:
+      - '8080:80'
+
+volumes:
+  postgres_data:
+  nats_data:
